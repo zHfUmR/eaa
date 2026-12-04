@@ -31,14 +31,13 @@ async def _resolve_user(
         try:
             user_id = int(x_user_id)
         except ValueError:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="用户标识非法"
-            ) from None
-        user = await db.get(User, user_id)
-        if user is None or not user.is_active:
+            # 画布里 sys.user_id 是 Dify 账号 ID，不是我们的数字 ID，退回会话映射。
+            user_id = 0
+        user = await db.get(User, user_id) if user_id else None
+        if user is not None and not user.is_active:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="用户不可用")
-        return user
-
+        if user is not None:
+            return user
     if not conversation_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

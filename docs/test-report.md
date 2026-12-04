@@ -65,3 +65,25 @@ cd backend && uv run pytest -q
 回答在缺资料时会主动说“资料不足”，这一行为符合预期。
 
 验证脚本：`scripts/verify_dify.py`（可带任意问题参数）。
+
+## 2026-12-05 · Phase 4 工具闭环打通（Dify Chatflow + HTTP 节点）
+
+Dify 应用 `Chatflow：IT Helpdesk Assistant` 已发布，流程：
+开始 → 意图判断（结构化输出）→ 条件分支 → HTTP 建单 → 回答；ELSE 走知识检索 → LLM 回答。
+
+| 场景 | 结果 |
+| --- | --- |
+| “帮我申请安装 VS Code，用于 Go 开发” | 建单 `IT-20261204-C3DE81`，created=true |
+| “帮我申请安装 Postman，用于接口调试” | 建单 `IT-20261204-9F70D7` |
+| “VPN 怎么连” | 知识问答，返回 4 条 sources |
+| “打印机连不上怎么办” | 走知识分支并提示资料不足（措辞是疑问句，未识别为报修） |
+| 同一用户重复申请同一软件 | 幂等命中，created=false |
+
+**已知待优化**
+
+1. 报修类若用疑问句（“打印机坏了怎么办”）会落到知识分支，可在意图提示词里补充“报修/坏了/连不上”等词。
+2. HTTP Body 未带 `conversation_id`，幂等键是“用户 + 标题”，跨会话会复用旧工单；建议加
+   `{{#sys.conversation_id#}}`。
+3. Dify Cloud 需要公网可达：本地演示依赖隧道（cloudflared 或 pinggy）或部署。
+
+**依赖**：`scripts/verify_dify.py` 可复测问答；隧道地址变化时需同步 HTTP 节点 URL。
