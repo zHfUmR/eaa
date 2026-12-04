@@ -108,6 +108,7 @@ Dify 应用 Key 只写进 `backend/.env` 的 `DIFY_APP_API_KEY`，**绝不进入
 
 ## 文档
 
+- [项目改动总结](docs/change-summary.md)（本次全部改动）
 - [本地部署全流程与面试手册](docs/local-deployment-and-interview.md) ← 从零复现 + 面试讲稿
 - [架构](docs/architecture.md) · [API](docs/api.md) · [部署](docs/deployment.md) · [测试记录](docs/test-report.md)
 - [Dify 工具调用配置](docs/dify-tools.md) · [ADR 0001 单仓](docs/adr/0001-monorepo.md) · [ADR 0002 Dify 独立部署](docs/adr/0002-dify-external-deployment.md) · [ADR 0003 Cloud 优先](docs/adr/0003-dify-cloud-for-development.md)
