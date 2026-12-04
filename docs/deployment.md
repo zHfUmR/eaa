@@ -1,5 +1,18 @@
 # 部署
 
+## Dify 部署形态（Cloud 优先）
+
+开发期使用 Dify Cloud，避免本地镜像下载与内存占用：
+
+```dotenv
+DIFY_BASE_URL=https://api.dify.ai
+DIFY_APP_API_KEY=app-xxxx
+```
+
+自托管（Phase 6）仍然支持，切换时只改 `DIFY_BASE_URL`（自托管为 `http://localhost`，
+容器内为 `http://host.docker.internal`），应用 DSL 可导出导入。决策见
+`docs/adr/0003-dify-cloud-for-development.md`。
+
 ## 本地开发
 
 ### 1. 基础设施

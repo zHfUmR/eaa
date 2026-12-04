@@ -9,7 +9,7 @@
 | 阶段 | 内容 | 状态 |
 | --- | --- | --- |
 | Phase 0 | 环境、仓库骨架 | ✅ 完成 |
-| Phase 1 | Dify Community 安装、模型接入 | 🟡 仓库与 `.env` 就绪；镜像因网络未拉全（`scripts/pull-dify-images.sh` 可续传） |
+| Phase 1 | Dify 接入 | 🟡 开发期使用 **Dify Cloud**（`https://api.dify.ai`）；本地自托管镜像挂起，网络恢复后可续传 |
 | Phase 2 | 知识库 RAG、评估集 | ⬜ 待开始 |
 | Phase 3 | FastAPI 认证 / 工单 / 状态机 | 🟡 骨架已可运行，待补集成测试 |
 | Phase 4 | Dify ↔ FastAPI 工具闭环 | ⬜ 待开始 |
@@ -70,14 +70,22 @@ uv run uvicorn app.main:app --reload
 
 ## Dify
 
+当前采用 **Cloud 优先**（见 `docs/adr/0003-dify-cloud-for-development.md`）：
+
+```bash
+# backend/.env
+DIFY_BASE_URL=https://api.dify.ai
+DIFY_APP_API_KEY=app-xxxx
+```
+
+本地自托管仍保留为交付形态（Phase 6）：
+
 ```bash
 cd ~/Projects/dify/docker
 docker compose up -d
-docker compose ps
 open http://localhost/install
+# 网络不好时用 scripts/pull-dify-images.sh 续传镜像
 ```
-
-首次打开 `/install` 设置管理员账号；随后在「模型供应商」里配置云端 LLM（本项目默认不跑本地模型）。
 
 Dify 应用 Key 只写进 `backend/.env` 的 `DIFY_APP_API_KEY`，**绝不进入 Flutter、仓库或截图**。
 
@@ -97,6 +105,12 @@ Dify 应用 Key 只写进 `backend/.env` 的 `DIFY_APP_API_KEY`，**绝不进入
 - `pytest` 覆盖健康检查与工单状态机
 
 （Phase 3 完成后补充端到端验收记录到 `docs/test-report.md`。）
+
+## 文档
+
+- [本地部署全流程与面试手册](docs/local-deployment-and-interview.md) ← 从零复现 + 面试讲稿
+- [架构](docs/architecture.md) · [API](docs/api.md) · [部署](docs/deployment.md) · [测试记录](docs/test-report.md)
+- [ADR 0001 单仓](docs/adr/0001-monorepo.md) · [ADR 0002 Dify 独立部署](docs/adr/0002-dify-external-deployment.md) · [ADR 0003 Cloud 优先](docs/adr/0003-dify-cloud-for-development.md)
 
 ## 关键约束
 
