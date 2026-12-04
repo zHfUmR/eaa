@@ -50,3 +50,18 @@ cd backend && uv run pytest -q
 | 知识库检索 | ⚠️ `retriever_resources` 为空，Chatflow 未接知识检索节点，待修 |
 
 单元测试新增：`tests/test_chat_service.py`（think 剥离、来源映射），共 18 passed。
+
+## 2026-12-04 · Phase 2 知识库与 Phase 4 网关联调（Dify Cloud · Chatbot）
+
+| 场景 | 结果 |
+| --- | --- |
+| “macOS 怎么连接公司 VPN” | 命中 3 条（01-vpn ×2、05-network），回答引用《VPN 安装与连接指南》 |
+| “公司年假有几天” | 正确拒答：“资料不足……避免误导” |
+| `/api/v1/chat` 经网关 | 200，`sources` 返回 01-vpn.md 等标题与分数 |
+| 会话与审计 | `chat_sessions`、`ai_call_logs` 正常写入 |
+
+**待优化**：VPN 的“连接步骤”小节未被召回（Top K=3 只覆盖安装与排障片段），
+建议把检索 Top K 调到 5、Score 阈值降到 0.3，或重建索引时用 800/100 分段。
+回答在缺资料时会主动说“资料不足”，这一行为符合预期。
+
+验证脚本：`scripts/verify_dify.py`（可带任意问题参数）。
