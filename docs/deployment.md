@@ -104,3 +104,19 @@ scripts/pull-dify-images.sh --up     # 拉完后启动 Dify
 ```
 
 影响范围：只影响 Dify 自身（Phase 1/2/4），不影响 FastAPI、PostgreSQL、Redis 与工单链路。
+
+### 拉取卡在 "Pulling from ..." 的绕法
+
+2026-12-04 实测：`docker pull langgenius/dify-api:1.20.0` 会停在 tag 解析阶段不动，
+但改用 **arm64 manifest digest** 直接拉取即可正常开始下载：
+
+```bash
+# 先取 arm64 的 manifest digest（需要 crane：brew install crane）
+HTTPS_PROXY=http://127.0.0.1:7897 crane digest --platform linux/arm64 langgenius/dify-api:1.20.0
+
+docker pull langgenius/dify-api@sha256:<digest>
+docker tag  langgenius/dify-api@sha256:<digest> langgenius/dify-api:1.20.0
+```
+
+注意：Docker Desktop 的虚拟机不走 macOS 的 TUN，必须在
+Settings → Resources → Proxies 里手动配置 `http://127.0.0.1:7897` 才会生效。
