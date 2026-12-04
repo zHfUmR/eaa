@@ -87,3 +87,21 @@ Dify 应用 `Chatflow：IT Helpdesk Assistant` 已发布，流程：
 3. Dify Cloud 需要公网可达：本地演示依赖隧道（cloudflared 或 pinggy）或部署。
 
 **依赖**：`scripts/verify_dify.py` 可复测问答；隧道地址变化时需同步 HTTP 节点 URL。
+
+## 2026-12-05 · 网关侧最终验证
+
+| 场景 | 结果 |
+| --- | --- |
+| `/chat` “帮我装个 Notion” | 200，链路建单 `IT-20261204-E97739` |
+| `/chat` “帮我装个 Slack” | 建单 `IT-20261204-47E267` |
+| `/chat` “VPN 怎么连” | 200，知识回答正常 |
+
+**发现并修复**：uvicorn 进程是用旧 `.env` 启动的，导致 Dify 调用 503；重启后恢复。
+部署时注意改完 `.env` 要重启服务。
+
+**待处理**
+
+1. 建单分支返回的是 HTTP 节点原始 JSON（`{"ticket_no":...}`），需要在回答节点改成自然语言，
+   例如“工单已创建：{{#HTTP 请求.body.ticket_no#}}”。
+2. Chatflow 的 `retriever_resource` 开关为关闭，`sources` 为空；在应用「功能」里打开
+   「引用和归属」后重新发布，Flutter 才能展示来源。
