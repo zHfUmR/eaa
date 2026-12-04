@@ -1,3 +1,4 @@
+import json
 import re
 import time
 
@@ -18,6 +19,24 @@ def clean_answer(text: str) -> str:
     text = _THINK_RE.sub("", text)
     text = text.replace(_REASONING_MARKER, "")
     return text.strip()
+
+
+def decorate_answer(answer: str) -> tuple[str, list[dict]]:
+    """工具分支可能直接返回 HTTP 节点 JSON，这里转成可读文案 + 工单操作卡片。"""
+    try:
+        payload = json.loads(answer)
+    except (ValueError, TypeError):
+        return answer, []
+    if not isinstance(payload, dict) or not payload.get("ticket_no"):
+        return answer, []
+
+    ticket_no = payload["ticket_no"]
+    status = payload.get("status", "open")
+    title = payload.get("title")
+    text = f"已为你创建工单 {ticket_no}，当前状态：{status}。"
+    if title:
+        text = f"已为你创建工单 {ticket_no}——{title}，当前状态：{status}。"
+    return text, [{"type": "ticket_created", "ticket_no": ticket_no, "label": "查看工单"}]
 
 
 async def _write_log(
@@ -70,10 +89,11 @@ async def handle_chat(db: AsyncSession, user: User, payload: ChatRequest) -> Cha
 
     await _write_log(db, user, result.conversation_id, result.workflow_run_id, "ok", started_at)
 
+    answer, actions = decorate_answer(clean_answer(result.answer))
     return ChatResponse(
         message_id=result.message_id,
         conversation_id=result.conversation_id,
-        answer=clean_answer(result.answer),
+        answer=answer,
         sources=[ChatSource(**item) for item in result.sources],
-        actions=[],
+        actions=actions,
     )
