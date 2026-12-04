@@ -1,0 +1,90 @@
+# 部署
+
+## 本地开发
+
+### 1. 基础设施
+
+```bash
+cd <repo>
+cp deploy/.env.example deploy/.env     # 首次
+make up                                # postgres:16 + redis:7
+make ps
+```
+
+### 2. 后端
+
+```bash
+cd backend
+cp .env.example .env                   # 首次
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload
+```
+
+`make bootstrap` 会一次性完成上面两步。
+
+### 3. Dify
+
+Dify 是独立部署单元，不在本仓库内：
+
+```bash
+cd ~/Projects/dify/docker
+docker compose up -d
+docker compose ps
+open http://localhost/install
+```
+
+首次使用 `/install` 创建管理员，然后在「模型供应商」配置云端 LLM 与 Embedding。
+
+### 端口冲突
+
+| 变量 | 默认 | 位置 |
+| --- | --- | --- |
+| `EXPOSE_NGINX_PORT` | 80 | `~/Projects/dify/docker/.env` |
+| `API_PORT` | 8000 | `deploy/.env` |
+| `POSTGRES_PORT` | 5432 | `deploy/.env` |
+| `REDIS_PORT` | 6379 | `deploy/.env` |
+
+修改后需要 `docker compose up -d` 重建。
+
+## 容器化后端
+
+```bash
+docker compose -f deploy/compose.yaml --profile app up -d --build
+```
+
+注意容器里的 `localhost` 指向容器自身：
+
+- 调宿主机上的 Dify：`DIFY_BASE_URL=http://host.docker.internal`
+- 若要并入同一网络，则使用 Dify 的 service 名。
+
+## 生产拓扑（Phase 6）
+
+```
+Internet ──HTTPS──► Nginx（TLS/路由/限流）
+                     ├── /api/* ──► FastAPI
+                     └── /       ──► Flutter Web（若发布）
+FastAPI ──内网──► Dify API
+        ├──► PostgreSQL（业务库）
+        └──► Redis
+```
+
+要点：
+
+1. Dify 与业务 Compose 分别部署，各自持久化卷与备份策略。
+2. 数据库、Redis、Dify 内部端口不暴露公网。
+3. 启动前执行 `alembic upgrade head`；禁止手工改生产表。
+4. Nginx 对 SSE 关闭缓冲并放宽超时（见 `deploy/nginx/nginx.conf`）。
+5. 密钥全部走环境变量或 Secret 管理，定期轮换。
+
+## 备份
+
+- 业务库：`pg_dump` 定时备份 + 定期演练恢复。
+- Dify：按其官方说明备份数据库与卷。
+- 升级前先备份；先在测试环境验证。
+
+## 资源提示
+
+Mac M1 / 16GB 开发机建议给 Docker Desktop 分配 **8GB 内存**：Dify 1.20 默认启动
+api、worker、web、plugin_daemon、sandbox、agent_backend、postgres、redis、weaviate
+等十余个容器，4GB 容易触发 OOM。
