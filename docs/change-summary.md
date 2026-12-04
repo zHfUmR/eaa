@@ -120,3 +120,48 @@ ssh -tt -p 443 -R0:localhost:8000 a.pinggy.io
 1. Phase 5：Flutter 登录 / 对话 / 工单页
 2. 知识库重建索引，修召回
 3. 生产化：签名令牌替代服务密钥、Nginx + TLS、备份与监控
+
+（与 bus-agent-backend 的架构对比见文末第十节）
+
+## 十、与 bus-agent-backend 的对比
+
+`bus-agent-backend` 是 FastAPI + LangGraph 手写的 Agent；本项目用 Dify 承担同一层职责。
+两者不是替代关系，而是「自研 runtime」与「平台编排」的两种落地方式。
+
+### 10.1 Dify 接管的部分（Agent 运行时）
+
+| bus-agent（LangGraph） | eaa（Dify） |
+| --- | --- |
+| `agent_node` 调 DeepSeek 选工具 | 意图判断 LLM + 条件分支 |
+| LLM 生成工具参数 | 结构化输出（JSON Schema） |
+| `ToolNode` 执行 Mock Tool | HTTP 节点回调 FastAPI 工具接口 |
+| 多轮 `session_id` + 最近 3 轮历史 | Dify 会话 + `chat_sessions` 映射 |
+| BM25 + 向量混合检索 | 知识库 + 知识检索节点 |
+| 提示词写在代码里 | 编排画布 + 提示词管理 |
+| 自建执行轨迹 | Dify 运行日志 + `ai_call_logs` |
+
+### 10.2 仍然留在 FastAPI 的部分
+
+| 能力 | 原因 |
+| --- | --- |
+| 工具实现 | Dify 只负责调用，业务逻辑仍在后端 |
+| 身份、权限、越权校验 | 平台没有业务用户模型 |
+| 持久化、状态机、幂等 | 业务规则必须服务端控制 |
+| 审计 | Dify 日志只覆盖 AI 侧 |
+| 复杂计算/算法 | 工作流 DSL 不适合写重逻辑 |
+
+### 10.3 Chatflow 与 Agent 应用的取舍
+
+| | Chatflow（本项目） | Agent 应用 |
+| --- | --- | --- |
+| 控制力 | 强，流程固定 | 弱，模型自主 |
+| 可解释性 | 高，节点可见 | 低，依赖日志 |
+| 适合场景 | 业务流程明确（建单/查单） | 开放式任务 |
+| 与 bus-agent 的关系 | 显式编排，更接近工程化流程 | 更接近 LangGraph 的自主决策 |
+
+### 10.4 一句话定位
+
+- **bus-agent**：自己实现 Agent runtime，能讲清楚 function calling、状态图、超时重试、评估。
+- **eaa**：把 runtime 交给 Dify，专注业务边界、权限、数据一致性与企业集成。
+
+面试叙事上两者互补：一个证明"懂原理"，一个证明"能落地"。
