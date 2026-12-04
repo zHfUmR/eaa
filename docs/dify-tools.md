@@ -15,24 +15,29 @@
 两个接口都在 `/api/v1/tools` 下，用服务令牌 `X-Tool-Key` 鉴权。
 令牌在 `backend/.env` 的 `TOOL_API_KEY`，Dify 节点里配置同一值。
 
-身份不是从模型参数里取的，而是用 **Dify 的 conversation_id** 反查
-`chat_sessions` 表得到用户 ID。模型即使被提示注入，也改不了别人的工单。
+身份不取自模型参数。FastAPI 调用 Dify 时把当前用户 ID 写进 `user` 字段，
+Workflow 里用系统变量 `{{#sys.user_id#}}` 通过 `X-User-Id` 头传回来；
+拿不到时才回退到 `conversation_id` 映射。模型无法修改系统变量，提示注入改不了身份。
+
+这样也解决了「用户第一条消息就想建单」的情况——不必等 `chat_sessions` 落库。
 
 ### 创建工单
 
 ```http
 POST /api/v1/tools/tickets
 X-Tool-Key: <TOOL_API_KEY>
+X-User-Id: {{#sys.user_id#}}
 Content-Type: application/json
 
 {
-  "conversation_id": "{{#sys.conversation_id#}}",
   "title": "申请安装 VS Code",
   "description": "用于 Go 开发",
   "category": "software",
   "priority": "normal"
 }
 ```
+
+`conversation_id` 现在可选；传了会参与幂等键计算，不传就用用户 ID。
 
 返回：
 
@@ -45,8 +50,9 @@ Content-Type: application/json
 ### 查询工单
 
 ```http
-GET /api/v1/tools/tickets/{ticket_no}?conversation_id={{#sys.conversation_id#}}
+GET /api/v1/tools/tickets/{ticket_no}
 X-Tool-Key: <TOOL_API_KEY>
+X-User-Id: {{#sys.user_id#}}
 ```
 
 返回工单状态与事件时间线。
@@ -56,6 +62,7 @@ X-Tool-Key: <TOOL_API_KEY>
 | 状态码 | 含义 |
 | --- | --- |
 | 401 | `X-Tool-Key` 缺失或错误 |
+| 400 | 既没有 `X-User-Id` 也没有可解析的 `conversation_id` |
 | 404 | conversation_id 没有对应会话（用户还没发过消息） |
 | 403 | 工单不属于当前用户 |
 
@@ -107,9 +114,8 @@ Chatbot 应用没有 HTTP 节点，需要换回 **Chatflow**。步骤：
 | --- | --- |
 | 方法 | POST |
 | URL | `https://<隧道地址>/api/v1/tools/tickets` |
-| Header | `X-Tool-Key: <TOOL_API_KEY>`、`Content-Type: application/json` |
-| Body | JSON，字段见上面「创建工单」 |
-| conversation_id | `{{#sys.conversation_id#}}` |
+| Header | `X-Tool-Key: <TOOL_API_KEY>`、`X-User-Id: {{#sys.user_id#}}`、`Content-Type: application/json` |
+| Body | JSON，字段见上面「创建工单」（不需要 conversation_id） |
 
 6. 把 HTTP 节点的 `ticket_no` 输出接到最后一个 LLM 节点，生成自然语言回答：
 
@@ -124,7 +130,8 @@ Chatbot 应用没有 HTTP 节点，需要换回 **Chatflow**。步骤：
 - `TOOL_API_KEY` 只放在 FastAPI 环境变量和 Dify 节点 Header 里，**不要写进 Prompt**，
   否则模型会把它当上下文复述出来。
 - 写操作先让用户确认（参数摘要 + 确认卡），再调用建单节点。
-- 身份只从 `conversation_id` 解析，不要让模型传 `user_id`。
+- 身份来自 `sys.user_id`（FastAPI 写入）或会话映射，不要采信模型生成的 `user_id`。
+- Dify 应用 Key 相当于信任边界：它只存在服务端，泄露则身份可被伪造，需要轮换。
 - 工具接口只在内网/隧道后暴露，生产环境放到 Nginx 后并加限流。
 
 ## 五、验证

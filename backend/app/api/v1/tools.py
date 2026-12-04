@@ -22,7 +22,29 @@ def verify_tool_key(x_tool_key: str = Header(default="", alias="X-Tool-Key")) ->
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="工具令牌无效")
 
 
-async def _resolve_user(db: AsyncSession, conversation_id: str) -> User:
+async def _resolve_user(
+    db: AsyncSession, x_user_id: str | None, conversation_id: str | None
+) -> User:
+    """身份优先取 Dify 系统变量 sys.user_id（由 FastAPI 写入，模型改不了），
+    拿不到时回退到 conversation_id 映射（首次对话可能尚未建映射）。"""
+    if x_user_id:
+        try:
+            user_id = int(x_user_id)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="用户标识非法"
+            ) from None
+        user = await db.get(User, user_id)
+        if user is None or not user.is_active:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="用户不可用")
+        return user
+
+    if not conversation_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="缺少用户身份：请在 HTTP 节点加 X-User-Id 头",
+        )
+
     session = await db.scalar(
         select(ChatSession).where(ChatSession.dify_conversation_id == conversation_id)
     )
@@ -40,14 +62,15 @@ async def _resolve_user(db: AsyncSession, conversation_id: str) -> User:
 @router.post("/tickets", response_model=ToolTicketResult, status_code=status.HTTP_201_CREATED)
 async def tool_create_ticket(
     payload: ToolCreateTicketRequest,
+    x_user_id: str | None = Header(default=None, alias="X-User-Id"),
     db: AsyncSession = Depends(get_db),
     _: None = Depends(verify_tool_key),
 ):
     """供 Dify HTTP 节点调用：创建工单。身份来自 conversation_id 映射，不信任模型参数。"""
-    user = await _resolve_user(db, payload.conversation_id)
+    user = await _resolve_user(db, x_user_id, payload.conversation_id)
     # 同一会话里同样的标题只建一张单，避免模型重试或重复确认导致重复工单。
     idempotency_key = hashlib.sha256(
-        f"{payload.conversation_id}:{payload.title}".encode()
+        f"{payload.conversation_id or user.id}:{payload.title}".encode()
     ).hexdigest()[:32]
 
     ticket, created = await ticket_service.create_ticket(
@@ -73,11 +96,12 @@ async def tool_create_ticket(
 @router.get("/tickets/{ticket_no}", response_model=ToolTicketDetail)
 async def tool_get_ticket(
     ticket_no: str,
-    conversation_id: str = Query(min_length=8, max_length=64),
+    conversation_id: str | None = Query(default=None, max_length=64),
+    x_user_id: str | None = Header(default=None, alias="X-User-Id"),
     db: AsyncSession = Depends(get_db),
     _: None = Depends(verify_tool_key),
 ):
-    user = await _resolve_user(db, conversation_id)
+    user = await _resolve_user(db, x_user_id, conversation_id)
     ticket = await TicketRepository(db).get_by_no(ticket_no, with_events=True)
     if ticket is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="工单不存在")
