@@ -88,3 +88,19 @@ FastAPI ──内网──► Dify API
 Mac M1 / 16GB 开发机建议给 Docker Desktop 分配 **8GB 内存**：Dify 1.20 默认启动
 api、worker、web、plugin_daemon、sandbox、agent_backend、postgres、redis、weaviate
 等十余个容器，4GB 容易触发 OOM。
+
+## 已知问题：Dify 镜像拉取（2026-12-04）
+
+本机网络到 Docker Hub 及国内镜像站的大层传输不稳定（直连常 TLS 超时，镜像站偶发
+`unexpected EOF`）。已经拉取：`dify-web`、`dify-sandbox`、`nginx`、`squid`、`postgres:16`、
+`redis:7`；尚未拉全：`dify-api`、`plugin-daemon`、`agent-backend`、`agent-local-sandbox`、
+`weaviate`、`postgres:15-alpine`、`redis:6-alpine`。
+
+恢复方式（支持断点续传，已下载的层会复用）：
+
+```bash
+scripts/pull-dify-images.sh          # 只拉镜像
+scripts/pull-dify-images.sh --up     # 拉完后启动 Dify
+```
+
+影响范围：只影响 Dify 自身（Phase 1/2/4），不影响 FastAPI、PostgreSQL、Redis 与工单链路。
