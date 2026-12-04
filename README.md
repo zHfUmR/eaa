@@ -115,7 +115,7 @@ eaa/
 ├── mobile/                 Flutter 客户端（Phase 5）
 ├── deploy/                 compose（PG/Redis/API）· Nginx 模板
 ├── dify/                   知识库样例 · 评估集 · DSL（不含 Dify 源码）
-├── docs/                   架构 · API · 部署 · ADR · 测试报告 · 面试手册
+├── docs/                   架构 · API · 部署 · ADR · 测试报告
 └── scripts/                bootstrap · dev · verify_dify · pull-dify-images
 ```
 
@@ -149,7 +149,7 @@ Chatflow 拓扑与工具节点配置见 **[docs/dify-tools.md](docs/dify-tools.m
 | 文档 | 内容 |
 | --- | --- |
 | [改动总结](docs/change-summary.md) | 本次全部改动 + 与 LangGraph 方案的对比 |
-| [部署与面试手册](docs/local-deployment-and-interview.md) | 从零复现、踩坑记录、面试讲稿 |
+| [部署与手册](docs/local-deployment-and-interview.md) | 从零复现、踩坑记录 |
 | [架构](docs/architecture.md) | 组件职责、请求链路、安全边界 |
 | [API](docs/api.md) | 接口契约与错误码 |
 | [Dify 工具](docs/dify-tools.md) | Chatflow 节点与工具接口配置 |
