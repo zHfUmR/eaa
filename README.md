@@ -12,7 +12,7 @@
 | Phase 1 | Dify 接入 | 🟡 开发期使用 **Dify Cloud**（`https://api.dify.ai`）；本地自托管镜像挂起，网络恢复后可续传 |
 | Phase 2 | 知识库 RAG、评估集 | 🟡 Cloud 知识库已索引，6 份文档命中正常；连接步骤召回待调 Top K |
 | Phase 3 | FastAPI 认证 / 工单 / 状态机 | 🟡 骨架已可运行，待补集成测试 |
-| Phase 4 | Dify ↔ FastAPI 工具闭环 | 🟡 `/chat` 网关已通（含审计、思考过程剥离）；建单/查单工具待接 |
+| Phase 4 | Dify ↔ FastAPI 工具闭环 | 🟡 网关 + 工具接口已完成并在本地验证；待 Dify 侧 HTTP 节点接上 |
 | Phase 5 | Flutter 客户端（iOS + Android） | ⬜ 待开始 |
 | Phase 6 | Compose / Nginx / 验收 | ⬜ 待开始 |
 
@@ -110,7 +110,7 @@ Dify 应用 Key 只写进 `backend/.env` 的 `DIFY_APP_API_KEY`，**绝不进入
 
 - [本地部署全流程与面试手册](docs/local-deployment-and-interview.md) ← 从零复现 + 面试讲稿
 - [架构](docs/architecture.md) · [API](docs/api.md) · [部署](docs/deployment.md) · [测试记录](docs/test-report.md)
-- [ADR 0001 单仓](docs/adr/0001-monorepo.md) · [ADR 0002 Dify 独立部署](docs/adr/0002-dify-external-deployment.md) · [ADR 0003 Cloud 优先](docs/adr/0003-dify-cloud-for-development.md)
+- [Dify 工具调用配置](docs/dify-tools.md) · [ADR 0001 单仓](docs/adr/0001-monorepo.md) · [ADR 0002 Dify 独立部署](docs/adr/0002-dify-external-deployment.md) · [ADR 0003 Cloud 优先](docs/adr/0003-dify-cloud-for-development.md)
 
 ## 关键约束
 

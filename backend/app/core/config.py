@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # 访问 Dify Cloud 需要代理时填写，例如 http://127.0.0.1:7897
     dify_proxy: str = ""
 
+    # Dify Workflow/HTTP 节点调用内部工具接口时使用的服务令牌。
+    tool_api_key: str = ""
+
     cors_origins: list[str] = ["http://localhost:3000"]
 
     @property

@@ -70,6 +70,16 @@ curl -X POST http://127.0.0.1:8000/api/v1/tickets \
 
 `sources` / `actions` 为可选字段，前端不要通过解析回答文本获取工单号。
 
+## 内部工具接口（供 Dify 调用）
+
+前缀 `/api/v1/tools`，用 `X-Tool-Key` 服务令牌鉴权，身份由 `conversation_id` 反查，
+不使用模型传入的用户身份。配置说明见 [dify-tools.md](dify-tools.md)。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/tools/tickets` | 创建工单，同会话同标题幂等 |
+| GET | `/tools/tickets/{ticket_no}?conversation_id=` | 查询工单状态与事件 |
+
 ## 管理
 
 | 方法 | 路径 | 权限 |
