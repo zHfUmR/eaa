@@ -105,3 +105,14 @@ Dify 应用 `Chatflow：IT Helpdesk Assistant` 已发布，流程：
    例如“工单已创建：{{#HTTP 请求.body.ticket_no#}}”。
 2. Chatflow 的 `retriever_resource` 开关为关闭，`sources` 为空；在应用「功能」里打开
    「引用和归属」后重新发布，Flutter 才能展示来源。
+
+## 2026-12-05 · Phase 4 完成（最终形态）
+
+| 场景 | 结果 |
+| --- | --- |
+| “帮我装个 Zoom” | 回答：“已为你创建工单 IT-20261204-EBEB8E——申请安装 Zoom，当前状态：open。” + `ticket_created` 卡片 |
+| “邮件附件最大能发多大” | “25MB” + 4 条来源（02-email.md，0.71） |
+| 引用开关 | `/v1/parameters` 中 `retriever_resource.enabled = true` |
+
+回答节点使用 `{{#HTTP 请求.body#}}`（变量选择器插入），网关把工具返回的 JSON 转成
+自然语言并生成 `actions` 卡片；知识分支返回 `sources`。
