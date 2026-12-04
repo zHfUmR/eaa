@@ -47,7 +47,13 @@ curl -X POST http://127.0.0.1:8000/api/v1/tickets \
 
 | 方法 | 路径 | 状态 |
 | --- | --- | --- |
-| POST | `/chat` | 契约已固定，Phase 4 接入 Dify；未配置 Key 返回 503 |
+| POST | `/chat` | ✅ 已接入 Dify（Cloud 或自托管），未配置 Key 返回 503 |
+
+- 首次调用会创建 `chat_sessions` 记录，后续带同一个 `conversation_id` 即多轮；
+  传入不属于当前用户的会话返回 404。
+- Dify 返回的 `metadata.retriever_resources` 会映射成 `sources`（标题、片段、分数）。
+- DeepSeek 推理模型的 `<think>` 内容在返回前被剥离，客户端拿到的 `answer` 是干净文本。
+- 每次调用写 `ai_call_logs`（状态、耗时、会话 ID），失败返回 503 降级提示。
 
 响应契约（Flutter 依赖这个结构，不依赖 Dify 原始响应）：
 

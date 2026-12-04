@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     dify_base_url: str = "http://localhost"
     dify_app_api_key: str = ""
     dify_timeout_seconds: int = 60
+    # 访问 Dify Cloud 需要代理时填写，例如 http://127.0.0.1:7897
+    dify_proxy: str = ""
 
     cors_origins: list[str] = ["http://localhost:3000"]
 

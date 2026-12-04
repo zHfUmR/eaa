@@ -12,7 +12,7 @@
 | Phase 1 | Dify 接入 | 🟡 开发期使用 **Dify Cloud**（`https://api.dify.ai`）；本地自托管镜像挂起，网络恢复后可续传 |
 | Phase 2 | 知识库 RAG、评估集 | 🟡 6 份样例文档 + 12 题评估集已就绪（`dify/knowledge/`），待建库 |
 | Phase 3 | FastAPI 认证 / 工单 / 状态机 | 🟡 骨架已可运行，待补集成测试 |
-| Phase 4 | Dify ↔ FastAPI 工具闭环 | ⬜ 待开始 |
+| Phase 4 | Dify ↔ FastAPI 工具闭环 | 🟡 `/chat` 网关已通（含审计、思考过程剥离）；建单/查单工具待接 |
 | Phase 5 | Flutter 客户端（iOS + Android） | ⬜ 待开始 |
 | Phase 6 | Compose / Nginx / 验收 | ⬜ 待开始 |
 

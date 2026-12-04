@@ -11,6 +11,8 @@ class ChatRequest(BaseModel):
 class ChatSource(BaseModel):
     title: str
     section: str | None = None
+    score: float | None = None
+    snippet: str | None = None
 
 
 class ChatAction(BaseModel):
